@@ -1,7 +1,7 @@
 import QtQuick
 
 // Lanzador mínimo (solo QtQuick, para que nunca falle).
-// Carga Carta.qml. Si esa carga falla, Runik ya no se cierra:
+// Carga Swiss Ephemeris (runik-swe-plugin) y después Carta.qml. Si esa carga falla, Runik ya no se cierra:
 // el error de QML se muestra acá y se puede copiar.
 
 Window {
@@ -16,6 +16,27 @@ Window {
     property bool verLog: false
     property real fs: Math.max(12, Math.min(width, height) * 0.03)
     property var carta: null
+    property bool sinSwe: false          // lo que falló es la carga de Swiss Ephemeris
+
+    CargadorSwe {
+        id: cargador
+        onListo: w.crearCarta()
+        onFallo: function (motivo) {
+            w.sinSwe = true
+            w.errorCarga = "No se pudo cargar el plugin de Swiss Ephemeris:\n\n" + motivo
+        }
+    }
+    Text {
+        anchors.centerIn: parent
+        width: parent.width - w.fs * 2
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.WordWrap
+        visible: cargador.descargando
+        text: cargador.texto
+        color: "white"
+        font.pixelSize: w.fs * 1.3
+        font.bold: true
+    }
 
     function mensajes() {
         try {
@@ -31,6 +52,10 @@ Window {
 
     function cargar() {
         errorCarga = ""
+        sinSwe = false
+        cargador.cargar()                // sigue en crearCarta()
+    }
+    function crearCarta() {
         if (carta) { carta.destroy(); carta = null }
         let c = Qt.createComponent("Carta.qml")
         if (c.status === Component.Error) {
@@ -41,7 +66,7 @@ Window {
             errorCarga = "Carta.qml no quedó lista (estado " + c.status + ")"
             return
         }
-        let o = c.createObject(contenedor)
+        let o = c.createObject(contenedor, { swe: cargador.swe })
         if (!o) {
             errorCarga = "Error al crear Carta.qml:\n\n" + c.errorString() + "\n\nMensajes:\n" + mensajes()
             return
@@ -75,7 +100,8 @@ Window {
             Text {
                 width: parent.width
                 wrapMode: Text.WordWrap
-                text: w.errorCarga !== "" ? "⚠ La app no pudo cargar. Copiá este texto y pasáselo a Claude:" : "Registro de mensajes de QML"
+                text: w.sinSwe ? "⚠ Falta un plugin. Revisá la conexión a internet y tocá Reintentar:"
+                    : w.errorCarga !== "" ? "⚠ La app no pudo cargar. Copiá este texto y pasáselo a Claude:" : "Registro de mensajes de QML"
                 color: "white"
                 font.pixelSize: w.fs * 0.9
                 font.bold: true

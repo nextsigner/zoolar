@@ -2,11 +2,10 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick3D
 import QtCore
-import swe 1.0
 
 // Zool 3D para Runik (Qt 6).
 // Adaptación a Qt 6 / QtQuick3D de la rueda zodiacal 3D de nextsigner/zool3d.
-// Los datos se piden a Swiss Ephemeris (Swe de Runik) igual que en nextsigner/zoolandv2:
+// Los datos se piden a Swiss Ephemeris (runik-swe-plugin) igual que en nextsigner/zoolandv2:
 // getSweJson() arma el mismo JSON (ph = casas, pc = cuerpos, params).
 
 // La carga main.qml (lanzador). La raíz es un Item, no una ventana.
@@ -18,7 +17,7 @@ Item {
     property real fs: Math.max(12, Math.min(width, height) * 0.03)
     property real fsB: retrato ? Math.max(fs, width * 0.036) : fs
 
-    Swe { id: swe }
+    property var swe: null            // Swiss Ephemeris: lo pasa main.qml al crear la carta
 
     // ---------- Datos de entrada ----------
     property int dia: 1
@@ -196,7 +195,7 @@ Item {
 
     // ===== Pedido de datos a Swiss Ephemeris: mismo esquema que zoolandv2 =====
     function getSweJson(a, m, dd, h, min, gmtLocal, la, lo, al, hs) {
-        if (Qt.platform.os === 'android') swe.setSwePath(unik.getPath(4) + "/ephe")
+        if (Qt.platform.os === 'android') swe.setSwePath('auto')
         // Hora local → UT (así acepta GMT con fracciones, por ejemplo 5.5)
         let u = new Date(Date.UTC(a, m - 1, dd, h, min) - gmtLocal * 3600000)
         let ua = u.getUTCFullYear(), um = u.getUTCMonth() + 1, ud = u.getUTCDate(), uh = u.getUTCHours(), umin = u.getUTCMinutes()
